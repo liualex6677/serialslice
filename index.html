@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SerialSlice — Serial log viewer &amp; plotter</title>
+<meta name="description" content="Paste serial logs, plot signals, pinpoint timeouts and export a bug report. Works offline, with no hardware or sign-in.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' rx='10' fill='%2343e3c4'/%3E%3Cpath fill='none' stroke='%23090e13' stroke-width='3.5' d='M4 22h8l5-13 6 22 5-14 3 5h5'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--page:#0b0e13;--bg:#12161d;--deep:#0e1219;--border:#272d37;--muted:#929eaf;--mint:#43e3c4;--ink:#e8edf5;--mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}a{color:inherit;text-decoration:none}a:hover,.link:hover{color:var(--mint)}
+.wrap{width:min(93%,1440px);margin:auto}header{background:#0e1117;border-bottom:1px solid var(--border)}
+nav,.row,.actions,.bar,.modes,.foot,footer,.dialogFoot,.search,#legend,.privacy,button,.btn,.brand,h2,footer a{display:flex;align-items:center;gap:10px}
+.spacer{flex:1}nav{height:68px;gap:18px}.brand{font-weight:700;letter-spacing:-.85px;font-size:22px}.brand:hover{color:white}
+.privacy{border-left:1px solid #333944;padding-left:18px;font-size:12px;color:#9ba8b7;gap:6px}.privacy svg{color:#7bd3bf;width:14px}
+svg{display:block;flex-shrink:0}button,.btn,input,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;white-space:nowrap;font-size:13px;line-height:1.2;gap:8px;font-weight:550;justify-content:center;border:1px solid #343b47;border-radius:8px;padding:0 15px;background:#1b212b;height:38px;transition:background .14s,color .14s,border-color .14s}
+button:hover,.btn:hover{background:#252e3c;color:white;border-color:#495366}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.icon,.bare,.link{padding:0 6px;background:transparent;border:0;color:#a9b4c3}
+.icon{width:30px;height:30px;border-radius:6px;flex-shrink:0}.link{font-size:12px;height:28px}.link:hover{background:none}
+.gh{height:34px;font-size:12px;padding:0 12px;background:#161b22}
+.primary{color:#072723;background:var(--mint);border-color:var(--mint);font-weight:650}.primary:hover{color:#041918;border-color:#80f8e2;background:#80f8e2}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:26px 0 22px}
+.filename,.row{min-width:0}.row{gap:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(21px,2vw,28px);font-weight:620;line-height:1.24;letter-spacing:-.7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{background:#1d2935;border:1px solid #293c50;color:#9cc8f7;border-radius:5px;font:600 10px var(--mono);padding:4px 7px;letter-spacing:1px}
+.muted{color:var(--muted);font-size:13px}#meta{margin-top:7px;font-variant-numeric:tabular-nums;display:flex;align-items:center;flex-wrap:wrap;column-gap:10px}
+#meta span+span:before{content:"·";padding-right:10px;color:#66758a}
+.card,dialog{border:1px solid var(--border);border-radius:14px;background:var(--bg);overflow:hidden;min-width:0}
+.bar{padding:0 20px;min-height:59px;border-bottom:1px solid var(--border);gap:10px}
+h2{font-size:15px;letter-spacing:-.25px;font-weight:600;white-space:nowrap;gap:9px}h2 svg{color:#a8b6c8}
+#scope .bar{border-bottom:0;padding-top:4px}#scope h2 svg{color:var(--mint)}
+#legend{flex-wrap:wrap;gap:4px;margin-left:8px;padding-left:10px;border-left:1px solid #323944}
+#legend button{font:12px var(--mono);height:28px;gap:7px;background:none;border:0;padding:0 7px;color:#ccd5e4;max-width:180px}
+#legend button span{overflow:hidden;text-overflow:ellipsis}#legend button:before{content:"";display:block;border-radius:2px;background:var(--c);width:15px;height:3px;flex-shrink:0}
+#legend button[aria-pressed=false]{opacity:.42;text-decoration:line-through}#legend button:hover{background:#202935}
+.modes{gap:2px;background:#0c1016;border-radius:8px;border:1px solid var(--border);padding:3px}
+.modes button{height:26px;border:0;padding:0 10px;font-size:12px;font-weight:500;color:var(--muted);background:none;border-radius:5px}
+.modes button[aria-pressed=true]{color:#f3f5fa;background:#2a313d;box-shadow:0 1px 2px #0004}
+.modes button:hover{color:white}.modes svg{width:14px}
+#plot{position:relative;height:clamp(258px,35vh,440px);margin:0 10px;user-select:none}#chart{width:100%;height:100%;touch-action:pan-y;cursor:crosshair;display:block}
+#chart.selecting{touch-action:none;cursor:col-resize}
+#scope.big{position:fixed;z-index:2;inset:2%;box-shadow:0 0 0 100vmax #05080be8;display:flex;flex-direction:column}#scope.big #plot{flex:1;min-height:80px}
+#flags{position:absolute;inset:0;pointer-events:none}.flag{position:absolute;top:8px;transform:translateX(-50%);height:24px;border-radius:6px;background:color-mix(in srgb,var(--t) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--t) 33%,var(--bg));color:var(--t);pointer-events:auto;font-size:11px;gap:5px;padding:0 9px;font-weight:600}
+.flag:hover,.flag[aria-pressed=true]{border-color:var(--t);background:color-mix(in srgb,var(--t) 19%,var(--bg));color:var(--t)}
+.flag svg{width:13px}#tooltip{position:absolute;background:#0a0f16ef;pointer-events:none;border:1px solid #39465a;border-radius:9px;padding:9px 13px;font:12px/1.65 var(--mono);box-shadow:0 8px 25px #03050788;max-width:72%;overflow:hidden;white-space:nowrap}
+.foot{height:39px;padding:0 22px 6px;color:var(--muted);font-size:12px}#unit{font:11px var(--mono)}#hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(330px,1fr);gap:16px;margin-top:16px}
+.count{color:#9daabd;font:11px var(--mono);padding:3px 7px;border-radius:5px;background:#202733}
+.search{gap:6px;background:#0e1219;border:1px solid var(--border);height:30px;border-radius:7px;color:var(--muted);padding:0 8px}
+.search:focus-within{border-color:var(--mint)}.search input{padding:0;outline:0;background:transparent;border:0;width:115px;font-size:12px;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#758296;opacity:1}.search svg{width:14px}
+.list{height:clamp(216px,25vh,340px);overflow:auto;scrollbar-width:thin;scrollbar-color:#37404e transparent;overscroll-behavior:contain}
+#log{background:#10141b}#virtual{position:relative;min-width:100%;width:max-content}
+.line{position:absolute;left:0;right:0;min-width:100%;width:max-content;justify-content:flex-start;gap:0;white-space:pre;letter-spacing:0;font:13px/28px var(--mono);font-variant-ligatures:none;background:none;border:0;border-radius:0;height:28px;color:#c2cbd8;padding:0 18px 0 0}
+.line:hover{background:#1b2230}.line.current{background:color-mix(in srgb,var(--t) 11%,#10141b);box-shadow:inset 3px 0 var(--t)}
+.lno{display:inline-block;color:#6f7e94;width:68px;text-align:right;padding-right:20px;flex-shrink:0}
+.current .lno,.line.event{color:var(--t)}.stamp{color:#818fa5}.line em{color:var(--c);font-style:normal}
+#events{padding:8px 10px}.eventBox .bar{gap:6px}.eventBox .count{margin-left:4px}
+.ev{border-radius:8px;width:100%;display:flex;justify-content:flex-start;text-align:left;background:none;height:64px;border:1px solid transparent;padding:0 12px;gap:12px;min-width:0}
+.ev[aria-pressed=true]{border-color:color-mix(in srgb,var(--t) 27%,transparent);background:color-mix(in srgb,var(--t) 8%,transparent)}
+.evicon{display:grid;place-items:center;background:color-mix(in srgb,var(--t) 11%,transparent);width:32px;height:32px;border-radius:8px;flex-shrink:0;color:var(--t)}
+.evtext{min-width:0;flex:1}.ev b,.ev small{display:block;overflow:hidden;text-overflow:ellipsis}.ev b{color:var(--t);font-weight:600}.ev small{font:11px var(--mono);margin-top:4px;color:#96a4b6}
+.etime{font:12px var(--mono);color:#bcc8d7}.blank{color:var(--muted);padding:22px;font-size:13px}
+footer{font-size:12px;color:#8794a6;gap:18px;min-height:56px}footer a{gap:5px}footer svg{width:13px}
+dialog{padding:0;width:min(92vw,550px);color:var(--ink);max-height:92dvh;overflow:auto;box-shadow:0 18px 100px #0008}dialog::backdrop{background:#05080cbb;backdrop-filter:blur(5px)}
+.body{padding:20px}.dialogFoot{border-top:1px solid var(--border);padding:14px 20px;justify-content:flex-end}
+#fileBtn{border:1px dashed #4e627b;background:#151f2a;display:flex;flex-direction:column;width:100%;height:114px;margin-bottom:18px}
+#fileBtn:hover{border-color:var(--mint)}#fileBtn svg{color:var(--mint);width:22px;height:22px}#fileBtn small{font-weight:400;color:#a2afc0}
+textarea{display:block;resize:vertical;width:100%;background:var(--deep);border:1px solid #333b49;border-radius:8px;min-height:145px;margin:8px 0 12px;padding:12px;font:13px/1.6 var(--mono)}
+textarea:focus{outline:1px solid var(--mint)}#error{color:#ff907c;margin:8px 0}#report{width:min(94vw,790px)}#preview canvas{width:100%;height:auto;display:block;border-radius:8px}
+details{margin:13px 0}summary{cursor:pointer;color:var(--mint);font-size:13px}.prose p{color:#b3bece;margin:6px 0 16px}.prose h3{font-size:15px}code,kbd{color:#83e9d5;font:13px var(--mono)}
+#drop{position:fixed;inset:12px;border:2px dashed var(--mint);border-radius:16px;background:#0d1a21f2;z-index:5;text-align:center;padding-top:40vh;font-size:26px;pointer-events:none}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 22px;border:1px solid #365751;background:#152723;color:#a1f3e4;border-radius:12px;z-index:6}
+@media(max-width:880px){
+.grid{grid-template-columns:1fr}.eventBox{grid-row:1}.list{height:220px}#events{height:auto;max-height:220px}
+#legend{order:4;width:100%;border:none;padding:0;margin:0}.bar{padding:0 14px}#scope .bar{padding-top:12px;flex-wrap:wrap;gap:4px}
+.privacy{display:none}.toolbar{flex-wrap:wrap}.foot{padding:0 14px}#unit{display:none}
+}
+@media(max-width:600px){
+.wrap{width:94%}nav{height:58px;gap:10px}.brand{font-size:19px;gap:7px}.brand svg{width:27px}
+#guide span{display:none}.gh{padding:0 9px;height:31px;font-size:11px}
+h1{font-size:21px}.toolbar{gap:14px;margin:19px 0 14px}#meta{font-size:12px;column-gap:6px}#meta span+span:before{padding-right:6px}
+.actions{width:100%}.actions button,.dialogFoot button{flex:auto;font-size:12px;padding:0 10px}#scope h2 svg{display:none}
+.bar{padding:0 10px;gap:6px;min-height:50px}h2{font-size:14px;gap:6px}#scope .bar{padding:10px 9px 0}
+.modes button{padding:0 7px;font-size:11px}.modes svg{display:none}#plot{margin:0 3px;height:245px}.flag{font-size:10px;padding:0 5px;gap:3px}.flag svg{display:none}
+#legend button{font-size:11px}.foot{font-size:11px;height:34px}.search input{width:75px}.lno{width:48px;padding-right:12px}.line{font-size:12px}
+#events{padding:5px 6px}.ev{height:57px;gap:10px}.grid{gap:12px;margin-top:12px}footer{gap:8px;font-size:11px}.dialogFoot,.body{padding:12px}.dialogFoot .spacer{display:none}
+}
+@media(max-width:360px){.tag{font-size:9px}#scope h2{font-size:12px}#expand{display:none}.source .count{display:none}}
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="https://github.com/liualex6677/serialslice" target="_blank" rel="noopener">
+<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#43e3c4"/><path fill="none" stroke="#091315" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 19h6l4-11 6 20 4-13 2 4h4"/></svg>SerialSlice</a>
+<span class="privacy"><i data-i="lock"></i>Local only</span>
+<span class="spacer"></span>
+<button class="bare" id="guide"><i data-i="book"></i><span>Quick guide</span></button>
+<a class="btn gh" target="_blank" rel="noopener" href="https://github.com/liualex6677/serialslice"><i data-i="github"></i><span>Star on GitHub</span></a>
+</nav></header>
+<main class="wrap">
+<section class="toolbar">
+<div class="filename"><div class="row"><h1 id="filename">rover-heartbeat.log</h1><span class="tag" id="badge">SIMULATED</span></div>
+<div id="meta" class="muted"></div></div>
+<div class="actions"><button id="import"><i data-i="upload"></i>Import log</button>
+<button id="export" class="primary"><i data-i="share"></i>Export report</button></div>
+</section>
+<section class="card" id="scope">
+<div class="bar">
+<h2><i data-i="wave"></i>Signal trace</h2>
+<div id="legend"></div>
+<span class="spacer"></span>
+<div class="modes" aria-label="Chart interaction">
+<button id="inspect" aria-pressed="true"><i data-i="mouse"></i>Inspect</button>
+<button id="select" aria-pressed="false"><i data-i="select"></i>Select range</button>
+</div>
+<button id="expand" class="icon" title="Expand chart" aria-label="Expand chart"><i data-i="expand"></i></button>
+</div>
+<div id="plot"><canvas id="chart" tabindex="0" aria-label="Signal chart. Use arrow keys to inspect samples, or Shift and arrows to select a range."></canvas><div id="flags"></div><div id="tooltip" hidden></div></div>
+<div class="foot"><span id="hint"></span><span class="spacer"></span><button class="link" id="clearRange" hidden>Clear range</button><span id="unit"></span></div>
+</section>
+<div class="grid">
+<section class="card source">
+<div class="bar"><h2><i data-i="terminal"></i>Source log</h2><span id="lines" class="count"></span><span class="spacer"></span>
+<label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Find in log" aria-label="Search source lines"></label>
+<button class="icon" id="go" title="Jump to selected line" aria-label="Jump to selected line"><i data-i="target"></i></button></div>
+<div class="list" id="log" tabindex="0" aria-label="Source log lines"><div id="virtual"></div></div>
+</section>
+<section class="card eventBox">
+<div class="bar"><h2><i data-i="bolt"></i>Events</h2><span id="eventCount" class="count"></span>
+<span class="spacer"></span><button class="icon" id="prev" title="Previous event" aria-label="Previous event"><i data-i="up"></i></button><button class="icon" id="next" title="Next event" aria-label="Next event"><i data-i="down"></i></button></div>
+<div class="list" id="events"></div>
+</section>
+</div>
+<footer><span>SerialSlice 1.0</span><span class="spacer"></span><button id="restore" class="link">Reload example</button><a href="https://github.com/liualex6677/serialslice/issues" target="_blank" rel="noopener">Feedback <i data-i="external"></i></a></footer>
+</main>
+<dialog id="load"><div class="bar"><h2>Import a log</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body"><button id="fileBtn"><i data-i="upload"></i>Choose a file or drop it here<small>TXT, LOG or CSV · UTF-8 · up to 8 MiB</small></button><input hidden id="file" type="file" accept=".log,.txt,.csv,.tsv,text/plain,text/csv">
+<label for="paste">Or paste serial output</label><textarea id="paste" spellcheck="false" placeholder="[000000 ms] left_pwm=120 right_pwm=96&#10;[000525 ms] HEARTBEAT TIMEOUT&#10;[000550 ms] left_pwm=0 right_pwm=0"></textarea>
+<div id="error" role="alert"></div><div class="muted">Processed in this tab. Your log stays on your device.</div></div>
+<div class="dialogFoot"><button class="bare" id="example">Load example</button><span class="spacer"></span><button id="analyze" class="primary">Plot log <i data-i="right"></i></button></div></dialog>
+<dialog id="help"><div class="bar"><h2>Quick guide</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body prose">
+<h3>Find the moment the rover stops</h3>
+<p>In the simulated ESP32 log, click <b>Timeout</b>. The heartbeat has been missing for over 500 ms. Both wheel commands drop to zero. These PWM values are control signals, not measurements of speed.</p>
+<h3>Bring your own log</h3><p>Drop a file or paste text anywhere on the main screen. Use labeled values like <code>temp:23 rpm:1200</code>, <code>left=42</code> or a CSV header such as <code>time_ms,volts,amps</code>. Without usable timestamps, the x-axis counts samples. Text events without time use the preceding sample position.</p>
+<h3>Inspect and share</h3><p>Click a line or event to pin it. Toggle signals in the legend. Choose <b>Select range</b> and drag over the chart, then <b>Export report</b> to preview the PNG or Markdown. Check signal names and values before sharing.</p>
+<p>With the chart focused, use <kbd>←</kbd> <kbd>→</kbd> to step, <kbd>Shift</kbd> to extend a selection and <kbd>Esc</kbd> to clear it. Event matching is heuristic. Always check the original lines.</p></div></dialog>
+<dialog id="report"><div class="bar"><h2>Export report</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body"><div id="preview"></div><details><summary>Preview Markdown</summary><textarea id="md" readonly aria-label="Markdown report"></textarea></details><div class="muted">Includes visible signal names and values, event types and line numbers. Original log text is omitted.</div></div>
+<div class="dialogFoot"><button id="copy"><i data-i="copy"></i>Copy Markdown</button><button class="primary" id="save"><i data-i="download"></i>Save PNG</button></div></dialog>
+<div id="drop" hidden>Drop a serial log to plot it</div><div id="toast" role="status" hidden></div>
+<script>
+const EXAMPLE = "[000000 ms] left_pwm=0 right_pwm=0\n[000050 ms] left_pwm=5 right_pwm=4\n[000100 ms] left_pwm=10 right_pwm=8\n[000150 ms] left_pwm=15 right_pwm=12\n[000200 ms] left_pwm=20 right_pwm=16\n[000250 ms] left_pwm=25 right_pwm=20\n[000300 ms] left_pwm=30 right_pwm=24\n[000350 ms] left_pwm=35 right_pwm=28\n[000400 ms] left_pwm=40 right_pwm=32\n[000450 ms] left_pwm=45 right_pwm=36\n[000500 ms] left_pwm=50 right_pwm=40\n[000550 ms] left_pwm=55 right_pwm=44\n[000600 ms] left_pwm=60 right_pwm=48\n[000650 ms] left_pwm=65 right_pwm=52\n[000700 ms] left_pwm=70 right_pwm=56\n[000750 ms] left_pwm=75 right_pwm=60\n[000800 ms] left_pwm=80 right_pwm=64\n[000850 ms] left_pwm=85 right_pwm=68\n[000900 ms] left_pwm=90 right_pwm=72\n[000950 ms] left_pwm=95 right_pwm=76\n[001000 ms] left_pwm=100 right_pwm=80\n[001050 ms] left_pwm=105 right_pwm=84\n[001100 ms] left_pwm=110 right_pwm=88\n[001150 ms] left_pwm=115 right_pwm=92\n[001200 ms] left_pwm=107 right_pwm=86\n[001250 ms] left_pwm=104 right_pwm=83\n[001300 ms] left_pwm=106 right_pwm=85\n[001350 ms] left_pwm=101 right_pwm=81\n[001400 ms] left_pwm=107 right_pwm=86\n[001450 ms] left_pwm=105 right_pwm=84\n[001500 ms] left_pwm=107 right_pwm=86\n[001550 ms] left_pwm=112 right_pwm=90\n[001600 ms] left_pwm=107 right_pwm=86\n[001650 ms] left_pwm=112 right_pwm=90\n[001700 ms] left_pwm=109 right_pwm=87\n[001750 ms] left_pwm=107 right_pwm=86\n[001800 ms] left_pwm=110 right_pwm=88\n[001850 ms] left_pwm=103 right_pwm=82\n[001900 ms] left_pwm=108 right_pwm=86\n[001950 ms] left_pwm=107 right_pwm=86\n[002000 ms] left_pwm=108 right_pwm=86\n[002050 ms] left_pwm=116 right_pwm=93\n[002100 ms] left_pwm=115 right_pwm=92\n[002150 ms] left_pwm=125 right_pwm=100\n[002200 ms] left_pwm=128 right_pwm=102\n[002250 ms] left_pwm=130 right_pwm=104\n[002300 ms] left_pwm=138 right_pwm=110\n[002350 ms] left_pwm=134 right_pwm=107\n[002400 ms] left_pwm=139 right_pwm=111\n[002450 ms] left_pwm=137 right_pwm=110\n[002500 ms] left_pwm=133 right_pwm=106\n[002550 ms] left_pwm=136 right_pwm=109\n[002600 ms] left_pwm=129 right_pwm=103\n[002650 ms] left_pwm=132 right_pwm=106\n[002699 ms] WARN link jitter\n[002700 ms] left_pwm=130 right_pwm=104\n[002750 ms] left_pwm=128 right_pwm=102\n[002800 ms] left_pwm=134 right_pwm=107\n[002850 ms] left_pwm=129 right_pwm=103\n[002900 ms] left_pwm=134 right_pwm=107\n[002950 ms] left_pwm=134 right_pwm=107\n[003000 ms] left_pwm=130 right_pwm=104\n[003050 ms] left_pwm=133 right_pwm=106\n[003100 ms] left_pwm=124 right_pwm=99\n[003150 ms] left_pwm=124 right_pwm=99\n[003200 ms] left_pwm=119 right_pwm=95\n[003250 ms] left_pwm=111 right_pwm=89\n[003300 ms] left_pwm=112 right_pwm=90\n[003350 ms] left_pwm=103 right_pwm=82\n[003400 ms] left_pwm=104 right_pwm=83\n[003450 ms] left_pwm=103 right_pwm=82\n[003500 ms] left_pwm=100 right_pwm=80\n[003550 ms] left_pwm=107 right_pwm=86\n[003600 ms] left_pwm=103 right_pwm=82\n[003650 ms] left_pwm=109 right_pwm=87\n[003700 ms] left_pwm=111 right_pwm=89\n[003750 ms] left_pwm=108 right_pwm=86\n[003800 ms] left_pwm=114 right_pwm=91\n[003850 ms] left_pwm=108 right_pwm=86\n[003900 ms] left_pwm=110 right_pwm=88\n[003950 ms] left_pwm=110 right_pwm=88\n[004000 ms] left_pwm=105 right_pwm=84\n[004050 ms] left_pwm=111 right_pwm=89\n[004100 ms] left_pwm=108 right_pwm=86\n[004150 ms] left_pwm=113 right_pwm=90\n[004200 ms] left_pwm=118 right_pwm=94\n[004250 ms] left_pwm=118 right_pwm=94\n[004300 ms] left_pwm=129 right_pwm=103\n[004350 ms] left_pwm=129 right_pwm=103\n[004400 ms] left_pwm=135 right_pwm=108\n[004450 ms] left_pwm=139 right_pwm=111\n[004500 ms] left_pwm=136 right_pwm=109\n[004550 ms] left_pwm=141 right_pwm=113\n[004600 ms] left_pwm=135 right_pwm=108\n[004650 ms] left_pwm=135 right_pwm=108\n[004700 ms] left_pwm=135 right_pwm=108\n[004750 ms] left_pwm=128 right_pwm=102\n[004800 ms] left_pwm=132 right_pwm=106\n[004850 ms] left_pwm=127 right_pwm=102\n[004900 ms] left_pwm=129 right_pwm=103\n[004950 ms] left_pwm=132 right_pwm=106\n[005000 ms] left_pwm=128 right_pwm=102\n[005050 ms] left_pwm=134 right_pwm=107\n[005100 ms] left_pwm=130 right_pwm=104\n[005150 ms] left_pwm=130 right_pwm=104\n[005200 ms] left_pwm=130 right_pwm=104\n[005250 ms] left_pwm=121 right_pwm=97\n[005300 ms] left_pwm=122 right_pwm=98\n[005350 ms] left_pwm=114 right_pwm=91\n[005400 ms] left_pwm=110 right_pwm=88\n[005450 ms] left_pwm=108 right_pwm=86\n[005500 ms] left_pwm=100 right_pwm=80\n[005550 ms] left_pwm=104 right_pwm=83\n[005600 ms] left_pwm=100 right_pwm=80\n[005650 ms] left_pwm=101 right_pwm=81\n[005700 ms] left_pwm=106 right_pwm=85\n[005750 ms] left_pwm=103 right_pwm=82\n[005800 ms] left_pwm=111 right_pwm=89\n[005850 ms] left_pwm=109 right_pwm=87\n[005900 ms] left_pwm=110 right_pwm=88\n[005950 ms] left_pwm=114 right_pwm=91\n[006000 ms] left_pwm=120 right_pwm=96\n[006050 ms] left_pwm=120 right_pwm=96\n[006100 ms] left_pwm=120 right_pwm=96\n[006150 ms] left_pwm=120 right_pwm=96\n[006200 ms] left_pwm=120 right_pwm=96\n[006250 ms] left_pwm=120 right_pwm=96\n[006300 ms] left_pwm=120 right_pwm=96\n[006350 ms] left_pwm=120 right_pwm=96\n[006400 ms] left_pwm=120 right_pwm=96\n[006450 ms] left_pwm=120 right_pwm=96\n[006500 ms] left_pwm=120 right_pwm=96\n[006550 ms] left_pwm=120 right_pwm=96\n[006600 ms] left_pwm=120 right_pwm=96\n[006650 ms] left_pwm=120 right_pwm=96\n[006700 ms] left_pwm=120 right_pwm=96\n[006750 ms] left_pwm=120 right_pwm=96\n[006800 ms] left_pwm=120 right_pwm=96\n[006850 ms] left_pwm=120 right_pwm=96\n[006900 ms] left_pwm=120 right_pwm=96\n[006950 ms] left_pwm=120 right_pwm=96\n[006999 ms] HEARTBEAT TIMEOUT\n[007000 ms] left_pwm=0 right_pwm=0\n[007050 ms] left_pwm=0 right_pwm=0\n[007100 ms] left_pwm=0 right_pwm=0\n[007150 ms] left_pwm=0 right_pwm=0\n[007200 ms] left_pwm=0 right_pwm=0\n[007250 ms] left_pwm=0 right_pwm=0\n[007300 ms] left_pwm=0 right_pwm=0\n[007350 ms] left_pwm=0 right_pwm=0\n[007400 ms] left_pwm=0 right_pwm=0\n[007450 ms] left_pwm=0 right_pwm=0\n[007500 ms] left_pwm=0 right_pwm=0\n[007550 ms] left_pwm=0 right_pwm=0\n[007600 ms] left_pwm=0 right_pwm=0\n[007650 ms] left_pwm=0 right_pwm=0\n[007700 ms] left_pwm=0 right_pwm=0\n[007750 ms] left_pwm=0 right_pwm=0\n[007800 ms] left_pwm=0 right_pwm=0\n[007850 ms] left_pwm=0 right_pwm=0\n[007900 ms] left_pwm=0 right_pwm=0\n[007950 ms] left_pwm=0 right_pwm=0\n[008000 ms] left_pwm=0 right_pwm=0\n[008050 ms] left_pwm=0 right_pwm=0\n[008100 ms] left_pwm=0 right_pwm=0\n[008150 ms] left_pwm=0 right_pwm=0\n[008200 ms] left_pwm=0 right_pwm=0\n[008250 ms] left_pwm=0 right_pwm=0\n[008300 ms] left_pwm=0 right_pwm=0\n[008350 ms] left_pwm=0 right_pwm=0\n[008400 ms] left_pwm=0 right_pwm=0\n[008450 ms] left_pwm=0 right_pwm=0\n[008500 ms] left_pwm=0 right_pwm=0\n[008550 ms] left_pwm=0 right_pwm=0\n[008600 ms] left_pwm=0 right_pwm=0\n[008650 ms] left_pwm=0 right_pwm=0\n[008700 ms] left_pwm=0 right_pwm=0\n[008750 ms] left_pwm=0 right_pwm=0\n[008800 ms] left_pwm=0 right_pwm=0\n[008850 ms] left_pwm=0 right_pwm=0\n[008900 ms] left_pwm=0 right_pwm=0\n[008950 ms] left_pwm=0 right_pwm=0\n[009000 ms] left_pwm=0 right_pwm=0\n[009050 ms] left_pwm=0 right_pwm=0\n[009100 ms] left_pwm=0 right_pwm=0\n[009150 ms] left_pwm=0 right_pwm=0\n[009200 ms] left_pwm=0 right_pwm=0\n[009250 ms] left_pwm=0 right_pwm=0\n[009299 ms] Controller connected\n[009300 ms] left_pwm=0 right_pwm=0\n[009350 ms] left_pwm=2 right_pwm=2\n[009400 ms] left_pwm=4 right_pwm=3\n[009450 ms] left_pwm=12 right_pwm=10\n[009500 ms] left_pwm=21 right_pwm=17\n[009550 ms] left_pwm=29 right_pwm=23\n[009600 ms] left_pwm=37 right_pwm=30\n[009650 ms] left_pwm=43 right_pwm=34\n[009700 ms] left_pwm=48 right_pwm=38\n[009750 ms] left_pwm=54 right_pwm=43\n[009800 ms] left_pwm=61 right_pwm=49\n[009850 ms] left_pwm=69 right_pwm=55\n[009900 ms] left_pwm=78 right_pwm=62\n[009950 ms] left_pwm=86 right_pwm=69\n[010000 ms] left_pwm=93 right_pwm=74\n[010050 ms] left_pwm=98 right_pwm=78\n[010100 ms] left_pwm=101 right_pwm=81\n[010150 ms] left_pwm=104 right_pwm=83\n[010200 ms] left_pwm=107 right_pwm=86\n[010250 ms] left_pwm=112 right_pwm=90\n[010300 ms] left_pwm=118 right_pwm=94\n[010350 ms] left_pwm=119 right_pwm=95\n[010400 ms] left_pwm=119 right_pwm=95\n[010450 ms] left_pwm=118 right_pwm=94\n[010500 ms] left_pwm=116 right_pwm=93\n[010550 ms] left_pwm=114 right_pwm=91\n[010600 ms] left_pwm=112 right_pwm=90\n[010650 ms] left_pwm=111 right_pwm=89\n[010700 ms] left_pwm=113 right_pwm=90\n[010750 ms] left_pwm=116 right_pwm=93\n[010800 ms] left_pwm=119 right_pwm=95\n[010850 ms] left_pwm=122 right_pwm=98\n[010900 ms] left_pwm=123 right_pwm=98\n[010950 ms] left_pwm=123 right_pwm=98\n[011000 ms] left_pwm=123 right_pwm=98\n[011050 ms] left_pwm=122 right_pwm=98\n[011100 ms] left_pwm=123 right_pwm=98\n[011150 ms] left_pwm=124 right_pwm=99\n[011200 ms] left_pwm=126 right_pwm=101\n[011250 ms] left_pwm=128 right_pwm=102\n[011300 ms] left_pwm=128 right_pwm=102\n[011350 ms] left_pwm=126 right_pwm=101\n[011400 ms] left_pwm=123 right_pwm=98\n[011450 ms] left_pwm=119 right_pwm=95\n[011500 ms] left_pwm=116 right_pwm=93\n[011550 ms] left_pwm=115 right_pwm=92\n[011600 ms] left_pwm=116 right_pwm=93\n[011650 ms] left_pwm=117 right_pwm=94\n[011700 ms] left_pwm=117 right_pwm=94\n[011750 ms] left_pwm=117 right_pwm=94\n[011800 ms] left_pwm=115 right_pwm=92\n[011850 ms] left_pwm=114 right_pwm=91\n[011900 ms] left_pwm=113 right_pwm=90\n[011950 ms] left_pwm=113 right_pwm=90\n[012000 ms] left_pwm=115 right_pwm=92";
+// One physical line = one addressable row. Never run or interpolate log contents.
+(() => {
+  'use strict';
+
+  const MAX_CHANNELS = 32;
+  const MAX_LINE = 8192;
+  const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  const FIELD = /(?:^|[^\p{L}\p{N}_.-])([\p{L}_][\p{L}\p{N}_.-]{0,47})\s*[:=]\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-zµμ°%]*)(?=$|[\s,;|}\])])/giu;
+  const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d):([0-5]\d(?:\.\d{1,9})?)/;
+  const EVENTS = [
+    ['Timeout', /\b(?:time[\s-]?out|timed\s+out|watchdog|wdt)\b|超时/i],
+    ['Disconnect', /\b(?:disconnect(?:ed)?|(?:link|connection|signal)\s+lost|offline)\b|断开|断连|掉线/i],
+    ['Restart', /\b(?:reboot(?:ing|ed)?|restart(?:ing|ed)?|reset|rst|boot(?:ing|ed)?)\b|重启|复位/i],
+    ['Error', /\b(?:err(?:or)?|fault|fail(?:ed|ure)?|panic|fatal|exception|crash(?:ed)?)\b|故障|错误|异常/i],
+    ['Warning', /\bwarn(?:ing)?\b|警告|告警/i],
+    ['Stop', /\b(?:stop(?:ped|ping)?|e-stop|halt(?:ed)?)\b|急停|停止/i],
+    ['Connected', /\b(?:re)?connected\b|已连接/i],
+  ];
+
+  function eventOf(text) {
+    // "timeout=0" is telemetry. "HEARTBEAT_TIMEOUT" is an event.
+    const message = text.replace(FIELD, ' ').replaceAll('_', ' ');
+    return EVENTS.find(([, pattern]) => pattern.test(message))?.[0] || null;
+  }
+
+  function clock(match) {
+    return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+  }
+
+  function seconds(value, unit) {
+    switch (unit.toLowerCase()) {
+      case 'ms': return value / 1000;
+      case 'us': case 'µs': case 'μs': return value / 1e6;
+      default: return value;
+    }
+  }
+
+  function timeUnit(name) {
+    const key = name.toLowerCase().replace(/[\s_()[\].-]/g, '');
+    const match = /^(?:t|time|timestamp|elapsed)(ms|[uµμ]s|s|sec)?$/.exec(key);
+    if (match) return match[1] || 's';
+    if (key === 'millis' || key === 'ms') return 'ms';
+    if (key === 'micros' || key === 'us') return 'us';
+    return null;
+  }
+
+  function prefix(text) {
+    // Typical Arduino monitor output: "12:00:05.430 -> ax:0.8".
+    const bracket = text.startsWith('[');
+    const start = bracket ? text.slice(1).trimStart() : text;
+    const hms = CLOCK.exec(start);
+    if (hms) {
+      const rest = start.slice(hms[0].length);
+      if (bracket ? /^\s*\]/.test(rest) : /^(?:\s|$|->)/.test(rest)) {
+        return [clock(hms), rest.replace(/^\s*\]?\s*(?:->)?/, '').trimStart()];
+      }
+    }
+    const stamp = /^\[\s*(\d{1,18}(?:\.\d+)?)\s*(ms|[uµμ]s|s)?\s*\]\s*/i.exec(text)
+      || /^(\d{1,18}(?:\.\d+)?)\s*(ms|[uµμ]s|s)\s+/i.exec(text);
+    if (stamp) return [seconds(Number(stamp[1]), stamp[2] || 'ms'), text.slice(stamp[0].length)];
+    return [null, text];
+  }
+
+  // Single-line CSV only. Preserve missing fields and reject unclosed quotes.
+  function fields(text, delimiter) {
+    if (!text.includes('"')) return text.split(delimiter).map(s => s.trim());
+    let quoted = false, field = '';
+    const parts = [];
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '"') {
+        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+        else quoted = !quoted;
+      } else if (!quoted && text[i] === delimiter) {
+        parts.push(field.trim());
+        field = '';
+      } else field += text[i];
+    }
+    if (quoted) return [];
+    parts.push(field.trim());
+    return parts;
+  }
+
+  function validKey(key) {
+    return /^[\p{L}_][\p{L}\p{N}_ .%°/()[\]²-]{0,47}$/u.test(key)
+      && key !== 'prototype' && !Object.hasOwn(Object.prototype, key);
+  }
+
+  function parse(text) {
+    if (typeof text !== 'string') throw new TypeError('Expected a string of log data');
+    const lines = text.split(/\r\n?|\n/);
+    if (lines.at(-1) === '') lines.pop();
+    const keys = new Set(), rows = [];
+    let header = null, delimiter = null;
+    let skipped = 0, samples = 0, events = 0;
+    let first = null, last = null, reliable = true;
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const row = { line: i + 1, raw, x: null, values: {}, event: null };
+      rows.push(row);
+      if (!raw.trim()) continue;
+      if (raw.length > MAX_LINE) { skipped++; continue; }
+      // In tab-separated data a clock is a column, not a serial prefix.
+      const content = delimiter === '\t' ? raw : raw.trim();
+      let [stamp, body] = header && content.includes(delimiter) ? [null, content] : prefix(content);
+      let hasData = false;
+      function add(name, value, unit = '') {
+        if (!Number.isFinite(value) || !validKey(name)) return;
+        const time = timeUnit(name);
+        if (time) {
+          if (stamp === null) stamp = seconds(value, unit || time);
+          return;
+        }
+        if (keys.size >= MAX_CHANNELS && !keys.has(name)) return;
+        keys.add(name);
+        row.values[name] = value;
+        hasData = true;
+      }
+
+      const sep = delimiter || [',', '\t', ';'].find(d => body.includes(d));
+      const cells = sep && body.includes(sep) ? fields(body, sep) : [];
+      if (!header && cells.length >= 2 && cells.length <= MAX_CHANNELS + 2
+          && cells.every(validKey) && new Set(cells).size === cells.length
+          && (lines[i + 1]?.length || 0) <= MAX_LINE
+          && fields(lines[i + 1] || '', sep).some(v => NUMBER.test(v))) {
+        header = cells;
+        delimiter = sep;
+        continue;
+      }
+      if (header && cells.length && (cells.some(cell => NUMBER.test(cell)) || body.search(FIELD) < 0)) {
+        if (cells.length > header.length) { skipped++; continue; }
+        const notes = [];
+        for (let j = 0; j < cells.length; j++) {
+          const key = header[j], cell = cells[j];
+          if (NUMBER.test(cell)) add(key, Number(cell));
+          else if (timeUnit(key) && CLOCK.test(cell)) stamp = clock(CLOCK.exec(cell));
+          else if (cell) notes.push(cell);
+        }
+        row.event = eventOf(notes.join(' '));
+      } else {
+        row.event = eventOf(body);
+        for (const match of body.matchAll(FIELD)) add(match[1], Number(match[2]), match[3]);
+        if (!hasData && body) {
+          const parts = cells.length ? cells : body.split(/\s+/);
+          if (parts.every(v => NUMBER.test(v))) {
+            parts.slice(0, MAX_CHANNELS).forEach((v, j) => {
+              add(parts.length === 1 ? 'value' : 'ch' + (j + 1), Number(v));
+            });
+          }
+        }
+      }
+      if (!hasData && !row.event) { skipped++; continue; }
+      if (hasData) samples++;
+      if (row.event) events++;
+      if (stamp === null) {
+        if (hasData) reliable = false;
+      } else {
+        if (first === null) first = stamp;
+        if (last !== null && stamp < last) reliable = false;
+        last = stamp;
+        row.x = stamp;
+      }
+    }
+
+    // Don't invent time across a board reset. Text-only lines stay beside the
+    // preceding sample when they don't have a timestamp of their own.
+    const timed = reliable && first !== null && last > first && Number.isFinite(last - first);
+    let sample = 0, x = 0;
+    for (const row of rows) {
+      if (timed) {
+        if (row.x !== null) x = Number((row.x - first).toFixed(9));
+        row.x = x;
+      } else {
+        if (Object.keys(row.values).length) sample++;
+        row.x = Math.max(1, sample);
+      }
+    }
+    return { rows, keys: [...keys], timed, skipped, samples, events };
+  }
+
+  globalThis.SliceParser = { parse };
+})();
+// Self-contained export. Neither renderer reads raw log text or file metadata.
+(() => {
+  'use strict';
+  const home = 'github.com/liualex6677/serialslice';
+  const labels = new Set(['Timeout', 'Restart', 'Error', 'Warning', 'Disconnect', 'Connected', 'Stop']);
+  const palette = ['#43e3c4', '#ae93ff', '#f7c466', '#68bcff', '#fd8fc5', '#c1ed72', '#df996c', '#80e8ff'];
+  const white = '#f3f7fb', muted = '#a0b2c7', accent = '#43e3c4', marker = '#ff906e';
+  const finite = Number.isFinite;
+  function number(n) {
+    if (!finite(n)) return '—';
+    const rounded = Number(n.toPrecision(7));
+    return String(finite(rounded) ? rounded : n);
+  }
+  const clean = key => String(key).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').trim() || 'Unnamed';
+  const position = (x, timed) => timed ? number(x) + ' s' : 'Sample ' + number(x);
+  const lines = rows => !rows.length ? 'No lines' : rows.length === 1
+    ? 'Line ' + rows[0].line : 'Lines ' + rows[0].line + '–' + rows[rows.length - 1].line;
+
+  function summarize({ rows, keys, colors = [], focusLine }, limit) {
+    const series = keys.slice(0, limit).map((key, i) => ({
+      key, name: clean(key), color: colors[i] || palette[i % palette.length],
+      count: 0, min: Infinity, max: -Infinity
+    }));
+    const events = [];
+    let selected, samples = 0;
+    for (const row of rows) {
+      if (row.line === focusLine) selected = row;
+      if (labels.has(row.event)) events.push(row);
+      let sampled = false;
+      for (const s of series) {
+        const value = row.values?.[s.key];
+        if (!finite(value)) continue;
+        if (!s.count) s.first = value;
+        s.last = value;
+        s.min = Math.min(s.min, value);
+        s.max = Math.max(s.max, value);
+        s.count++;
+        sampled = true;
+      }
+      if (sampled) samples++;
+    }
+    return { series, events, samples, selected };
+  }
+
+  // Inline code protects channel names from link, image and mention syntax in issues.
+  function markdown(input) {
+    const { rows, timed, demo } = input;
+    const { series, events, samples, selected } = summarize(input, 32);
+    const pos = row => position(row.x, timed);
+    const body = ['### SerialSlice · ' + lines(rows), ''];
+    if (demo) body.push('Simulated ESP32-C3 rover PWM commands.', '');
+    if (rows.length) body.push(pos(rows[0]) + ' → ' + pos(rows[rows.length - 1]) +
+      ' · ' + samples + ' samples · ' + events.length + ' events', '');
+    if (selected) body.push('**Focus** · L' + selected.line + ' · ' + pos(selected) +
+      (labels.has(selected.event) ? ' · ' + selected.event : ''), '');
+    if (series.length) {
+      body.push('| Signal | First | Last | Min | Max | Count |', '|:--|--:|--:|--:|--:|--:|');
+      for (const s of series) {
+        const name = s.name.replaceAll('`', '′').replaceAll('|', '│');
+        body.push('| `' + name + '` | ' + [s.first, s.last, s.min, s.max, s.count].map(number).join(' | ') + ' |');
+      }
+      body.push('');
+    }
+    if (events.length) {
+      body.push('**Events**', '');
+      for (const row of events.slice(0, 24)) body.push('- L' + row.line + ' · ' + pos(row) + ' · ' + row.event);
+      if (events.length > 24) body.push('- ' + (events.length - 24) + ' more events');
+      body.push('');
+    }
+    body.push('[SerialSlice](https://' + home + ')');
+    return body.join('\n');
+  }
+
+  function render(input) {
+    const { rows, keys, timed, demo } = input;
+    const { series, events, selected, samples } = summarize(input, 8);
+    const focus = selected || events.find(row => row.event === 'Timeout') || events[0];
+    const event = labels.has(focus?.event);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 866 + 45 * Math.max(series.length, 2);
+    const ctx = canvas.getContext('2d');
+    const left = 134, right = 1518, top = 270, bottom = 627;
+    function text(label, x, y, size, color, bold = false, align = 'left', width = 1600, mono = false) {
+      ctx.font = (bold ? '600 ' : '400 ') + size + 'px ' + (mono
+        ? 'Consolas, "SFMono-Regular", monospace' : 'system-ui, sans-serif');
+      ctx.textAlign = align;
+      ctx.fillStyle = color;
+      ctx.fillText(label, x, y, width);
+    }
+    function line(x1, y1, x2, y2, color, weight = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineWidth = weight;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    function box(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    const mono = (label, x, y, size, color, align = 'left', w) =>
+      text(label, x, y, size, color, false, align, w, true);
+    box(0, 0, canvas.width, canvas.height, '#0d1520');
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.roundRect(63, 34, 54, 54, 15);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.beginPath();
+    [[70, 63], [79, 63], [85, 46], [95, 76], [101, 57], [104, 63], [110, 63]]
+      .forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.strokeStyle = '#091315';
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    text('SerialSlice', 134, 72, 34, white, true);
+    mono('TRACE REPORT', 382, 70, 21, muted);
+    mono(demo ? 'SIMULATED  /  ESP32-C3 PWM COMMANDS' : 'LOG EXCERPT', 1536, 70, 22,
+      demo ? '#fac773' : muted, 'right');
+    line(64, 101, 1536, 101, '#26394a', 2);
+    const title = event ? focus.event : focus ? 'Focus' : 'Trace';
+    text(title + (focus ? '  /  L' + focus.line : ''), 62, 175, 48, white, true, 'left', 470);
+    if (focus) mono(position(focus.x, timed), 66, 211, 23, event ? marker : accent);
+    const meta = [
+      ['SOURCE', lines(rows)], ['SAMPLES', samples.toLocaleString('en-US')],
+      ['EVENTS', events.length.toLocaleString('en-US')], ['SIGNALS', series.length + (keys.length > 8 ? ' of ' + keys.length : '')]
+    ];
+    meta.forEach(([name, value], i) => {
+      const x = [882, 1110, 1320, 1536][i];
+      mono(name, x, 149, 18, muted, 'right');
+      text(value, x, 191, 29, white, true, 'right', i ? 192 : 345);
+    });
+
+    // Normalize first so even opposite-signed near-maximum floating point values fit.
+    const data = series.filter(s => s.count);
+    const min = data.length ? Math.min(...data.map(s => s.min)) : 0;
+    const max = data.length ? Math.max(...data.map(s => s.max)) : 1;
+    const scale = Math.max(Math.abs(min), Math.abs(max)) || 1;
+    const span = max / scale - min / scale;
+    const start = rows[0]?.x ?? 0, end = rows[rows.length - 1]?.x ?? start;
+    const px = x => left + (right - left) * (start === end ? 0.5 : (x - start) / (end - start));
+    const py = v => bottom - (bottom - top) * (span ? (v / scale - min / scale) / span : 0.5);
+    box(left, top - 12, right - left, bottom - top + 24, '#0a111b');
+    const ticks = !timed ? Math.min(6, end - start) : end === start ? 0 : 6;
+    for (let i = 0; i <= ticks; i++) {
+      const x = ticks ? start + (end - start) * (i / ticks) : start;
+      const tick = timed ? x : Math.round(x);
+      line(px(tick), top - 12, px(tick), bottom + 12, '#1c2c3b');
+      if (rows.length) mono(timed ? number(tick) + ' s' : '#' + tick, px(tick), 677, 19, muted,
+        ticks && !i ? 'left' : ticks && i === ticks ? 'right' : 'center', 188);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const y = bottom - i / 4 * (bottom - top);
+      line(left, y, right, y, '#223140');
+      if (data.length && (span || i === 2)) {
+        mono(number((min / scale + i / 4 * span) * scale), left - 16, y + 7, 19, muted, 'right', 104);
+      }
+    }
+    if (!samples) text('No numeric samples in this range', 830, 462, 27, muted, false, 'center');
+
+    // Pixel buckets keep short spikes visible without building enormous paths.
+    for (const s of data) {
+      let bucket = -1, first, last, low, high;
+      ctx.beginPath();
+      function flush() {
+        if (bucket < 0) return;
+        ctx.lineTo(bucket, first);
+        if (high !== low) {
+          ctx.lineTo(bucket, low);
+          ctx.lineTo(bucket, high);
+          ctx.lineTo(bucket, last);
+        }
+      }
+      for (const row of rows) {
+        const v = row.values?.[s.key];
+        if (!finite(v)) continue;
+        const x = Math.round(px(row.x)), y = py(v);
+        if (x !== bucket) {
+          flush();
+          bucket = x;
+          first = low = high = y;
+        }
+        last = y;
+        low = Math.min(low, y);
+        high = Math.max(high, y);
+      }
+      flush();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = s.color;
+      ctx.stroke();
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(bucket, last, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // In untimed logs a text event can share a sample's position. Prefer
+    // the event label there, keeping a non-event focus in the heading.
+    const positions = [];
+    let shown = 0;
+    function annotate(row) {
+      const x = px(row.x);
+      const center = Math.max(left + 104, Math.min(right - 104, x));
+      if (positions.some(p => Math.abs(center - p) < 224)) return;
+      positions.push(center);
+      const isEvent = labels.has(row.event);
+      if (isEvent) shown++;
+      const color = !isEvent ? accent : row === focus ? marker : '#e8a384';
+      ctx.setLineDash([7, 7]);
+      line(x, top - 12, x, bottom + 12, color, row === focus ? 3 : 2);
+      ctx.setLineDash([]);
+      line(x - 4, top - 12, x + 4, top - 12, color, 7);
+      mono((isEvent ? row.event : 'Focus') + ' · L' + row.line, center, 243, 20, color, 'center', 207);
+    }
+    if (event) annotate(focus);
+    const timeout = events.find(row => row.event === 'Timeout');
+    if (timeout && timeout !== focus) annotate(timeout);
+    for (const row of events) if (row !== focus) annotate(row);
+    if (focus && !event) annotate(focus);
+
+    const columns = [66, 696, 906, 1116, 1326, 1536];
+    ['SIGNAL', 'FIRST', 'LAST', 'MIN', 'MAX', 'COUNT'].forEach((name, i) =>
+      mono(name, columns[i], 741, 19, muted, i ? 'right' : 'left'));
+    line(64, 758, 1536, 758, '#2c3b4b');
+    let clipped = false;
+    series.forEach((s, i) => {
+      const y = 795 + 45 * i;
+      line(67, y - 8, 94, y - 8, s.color, 5);
+      const chars = Array.from(s.name);
+      ctx.font = '23px Consolas, "SFMono-Regular", monospace';
+      while (chars.length && ctx.measureText(chars.join('')).width > 374) chars.pop();
+      const label = chars.join('');
+      if (label !== s.name) clipped = true;
+      mono(label + (label === s.name ? '' : '…'), 113, y, 23, white, 'left', 400);
+      [s.first, s.last, s.min, s.max, s.count].forEach((n, j) =>
+        mono(number(n), columns[j + 1], y, 23, white, 'right', 181));
+    });
+    const notes = [timed ? 'Elapsed seconds' : 'Sample index', shown + ' of ' + events.length + ' events labeled'];
+    if (clipped) notes.push('Names shortened');
+    line(64, canvas.height - 82, 1536, canvas.height - 82, '#26394a');
+    text(notes.join('  ·  '), 66, canvas.height - 33, 21, muted, false, 'left', 939);
+    mono(home, 1536, canvas.height - 33, 21, muted, 'right');
+    return canvas;
+  }
+
+  globalThis.SliceReport = { render, markdown };
+})();
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const icons = {
+  wave:'M2 12h5l3-9 4 18 3-9h5', lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14',
+  github:'M9 22v-3c-4 1-4-2-6-2m12 5v-4c0-1-.3-1.5-1-2 4-.4 7-2 7-7 0-1.5-.5-2.7-1.4-3.6.4-1 .4-2 0-3.4-1.2 0-2.5.5-3.7 1.5a13 13 0 0 0-7.8 0C6.9 2.5 5.6 2 4.4 2c-.4 1.4-.4 2.4 0 3.4A5 5 0 0 0 3 9c0 5 3 6.6 7 7-.7.5-1 1-1 2v2',
+  upload:'M3 15v5h18v-5M12 16V3M7 8l5-5 5 5',download:'M3 15v5h18v-5M12 3v13m-5-5 5 5 5-5',
+  share:'M14 4h6v6m0-6L10 14m0-9H4v15h15v-6',
+  mouse:'M4 3l16 8-7 2-2 7z',select:'M8 3H3v5m13-5h5v5m0 8v5h-5m-8 0H3v-5M3 12h.1M12 3h.1M21 12h.1M12 21h.1',
+  expand:'M8 4H4v4m12-4h4v4m0 8v4h-4m-8 0H4v-4',terminal:'M3 5l7 7-7 7m10-1h8',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',target:'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0M2 12h4m12 0h4M12 2v4m0 12v4m0-10h.1',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+  external:'M6 18 18 6M6 6h12v12',close:'M6 6l12 12M18 6 6 18',right:'M4 12h16m-7-7 7 7-7 7',
+  copy:'M8 8h12v13H8zM4 16V3h12',alert:'M12 8v5m0 3h.1M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0',
+  warn:'M12 3 1.5 21h21zM12 10v4m0 3h.1',ok:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M7 12l3 3 7-7'
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  for (const [attr,val] of Object.entries({width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true})) svg.setAttribute(attr,val);
+  path.setAttribute('d',icons[name]);
+  svg.append(path);
+  return svg;
+}
+document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(icon(e.dataset.i)));
+const palette = ['#43e3c4','#ae93ff','#f7c466','#68bcff','#fd8fc5','#c1ed72','#df996c','#80e8ff'];
+const eventStyle = type => type === 'Connected' ? ['#55deba','ok']
+  : type === 'Warning' ? ['#efb963','warn'] : type ? ['#ff806d','alert'] : ['#66bfff','target'];
+const log = $('log'), list = $('events'), canvas = $('chart'), ctx = canvas.getContext('2d');
+let data, demo, visible, filtered, events, active, range, selecting, anchor, pointer, geo, hover;
+let sampleLine = 28, eventHeight = 64;
+const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
+const color = key => palette[data.keys.indexOf(key) % palette.length];
+const number = n => String(+n.toPrecision(6));
+const position = r => data.timed ? number(r.x) + ' s' : '#' + r.x;
+const keyList = () => data.keys.filter(k => visible.has(k));
+const plural = (n,name) => n.toLocaleString('en-US')+' '+name+(n===1?'':'s');
+function notice(message) {
+  const toast = $('toast');
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(notice.timer);
+  notice.timer = setTimeout(()=>toast.hidden=true,3200);
+}
+
+function load(text,name,isExample=false) {
+  if (!text.trim()) throw Error('Paste some serial output or choose a file first.');
+  if (text.length > 8388608 || new Blob([text]).size > 8388608) throw Error('Select a smaller section of your log (8 MiB maximum).');
+  if (text.includes('\0')) throw Error('Use a UTF-8 text file instead of a binary file.');
+  const lineBreaks = text.matchAll(/\r\n?|\n/g);
+  let count = /[\r\n]$/.test(text) ? 0 : 1;
+  for (const _ of lineBreaks) if (++count > 100000) throw Error('Please split your file into sections of up to 100,000 lines.');
+  const result = SliceParser.parse(text);
+  if (!result.samples) throw Error('No numeric samples found. Try temp=23 rpm=1200 or a CSV with a header.');
+  data = result;
+  demo = isExample;
+  visible = new Set(data.keys.slice(0,8));
+  filtered = data.rows;
+  events = data.rows.filter(r=>r.event);
+  active = events.find(r=>r.event==='Timeout') || events[0] || data.rows.find(r=>Object.keys(r.values).length);
+  $('search').value = '';
+  $('filename').textContent = name;
+  $('filename').title = name;
+  $('badge').hidden = !demo;
+  document.title = name + ' · SerialSlice';
+  const meta = [plural(data.samples,'sample'),plural(data.keys.length,'signal'),plural(events.length,'event')];
+  if(data.timed) meta.push(number(data.rows.at(-1).x)+' s');
+  if(data.skipped) meta.push(data.skipped+' unrecognized');
+  $('meta').replaceChildren(...meta.map(t=>el('span','',t)));
+  $('eventCount').textContent = events.length;
+  $('prev').disabled = $('next').disabled = !events.length;
+  $('unit').textContent = data.timed ? 'Elapsed time (s)' : 'Sample number';
+  range = anchor = pointer = hover = null;
+  $('tooltip').hidden = true;
+  setMode(false);
+  legend();
+  log.scrollLeft = 0;
+  $('load').close();
+  $('paste').value = '';
+  $('error').textContent = '';
+  scrollSource();
+  scrollEvents();
+  draw();
+}
+function legend() {
+  $('legend').replaceChildren(...data.keys.map(key=>{
+    const item = el('button');
+    item.append(el('span','',key));
+    item.style.setProperty('--c',color(key));
+    item.title = 'Toggle '+key;
+    item.setAttribute('aria-pressed',visible.has(key));
+    item.onclick = () => {
+      if (visible.has(key) && visible.size===1) return notice('Keep at least one signal visible.');
+      if (visible.has(key)) visible.delete(key); else visible.add(key);
+      item.setAttribute('aria-pressed',visible.has(key));
+      draw();
+    };
+    return item;
+  }));
+}
+function jump(row,fromLog=false) {
+  if(!row) return;
+  active = row;
+  if (!fromLog && filtered!==data.rows) {
+    filtered = data.rows;
+    $('search').value = '';
+  }
+  if(fromLog) drawSource(); else scrollSource();
+  if(row.event) scrollEvents(); else drawEvents();
+  draw();
+}
+function scrollSource() {
+  $('virtual').style.height = filtered.length*sampleLine+'px';
+  const index = filtered===data.rows ? active.line-1 : filtered.indexOf(active);
+  log.scrollTop = Math.max(0,(index-Math.floor(log.clientHeight/(sampleLine*2)))*sampleLine);
+  drawSource();
+}
+function drawSource() {
+  const start = Math.floor(log.scrollTop/sampleLine);
+  const end = Math.min(filtered.length,start+Math.ceil(log.clientHeight/sampleLine)+2);
+  const items = [];
+  $('lines').textContent = filtered.length.toLocaleString('en-US');
+  if(!filtered.length) items.push(el('div','blank','No matching lines'));
+  for(let i=start;i<end;i++){
+    const r=filtered[i], b=el('button','line'+(r===active?' current':'')+(r.event?' event':''));
+    b.style.top = i*sampleLine+'px';
+    b.style.setProperty('--t',eventStyle(r.event)[0]);
+    b.append(el('span','lno',r.line));
+    const stamp = r.raw.match(/^\[[^\]]{1,30}\]\s*/)?.[0] || '';
+    if(stamp) b.append(el('span','stamp',stamp));
+    const rest = r.raw.slice(stamp.length);
+    let last=0;
+    for(const m of rest.matchAll(/([\w.-]+)(\s*[:=]\s*)(-?[\d.eE+-]+)/g)){
+      if(!Object.hasOwn(r.values,m[1])) continue;
+      const offset = m.index+m[1].length+m[2].length;
+      const v = el('em','',m[3]);
+      v.style.setProperty('--c',color(m[1]));
+      b.append(rest.slice(last,offset),v);
+      last = offset + m[3].length;
+    }
+    b.append(rest.slice(last));
+    b.onclick = ()=>jump(r,true);
+    items.push(b);
+  }
+  $('virtual').replaceChildren(...items);
+}
+log.onscroll = drawSource;
+$('search').oninput = () => {
+  const term=$('search').value.toLowerCase();
+  filtered = term ? data.rows.filter(r=>r.raw.toLowerCase().includes(term)) : data.rows;
+  scrollSource();
+};
+$('go').onclick = ()=>jump(active);
+function scrollEvents() {
+  eventHeight = innerWidth<=600 ? 57 : 64;
+  list.scrollTop = Math.max(0,(events.indexOf(active)+.5)*eventHeight-list.clientHeight/2);
+  drawEvents();
+}
+function drawEvents() {
+  if(!events.length) {
+    list.replaceChildren(el('div','blank','No recognized events. Click any sample to inspect it.'));
+    return;
+  }
+  const start = Math.max(0,Math.floor(list.scrollTop/eventHeight)-1);
+  const end = Math.min(events.length,start+Math.ceil(list.clientHeight/eventHeight)+3);
+  const pad = n=>{const e=el('div');e.style.height=n*eventHeight+'px';return e;};
+  const items = [pad(start)];
+  for (let i=start;i<end;i++) {
+    const r=events[i], b=el('button','ev'), [tone,glyph]=eventStyle(r.event);
+    b.style.setProperty('--t',tone);
+    b.setAttribute('aria-pressed',r===active);
+    const mark=el('span','evicon'), desc=el('span','evtext');
+    mark.append(icon(glyph));
+    desc.append(el('b','',r.event),el('small','','L'+r.line+' · '+r.raw.replace(/^\[.*?\]\s*/,'')));
+    b.append(mark,desc,el('span','etime',position(r)));
+    b.title=r.raw;
+    b.onclick=()=>jump(r);
+    items.push(b);
+  }
+  list.replaceChildren(...items,pad(events.length-end));
+}
+list.onscroll=drawEvents;
+function skip(dir) {
+  const row = dir>0 ? events.find(r=>r.line>active.line)||events[0] : events.findLast(r=>r.line<active.line)||events.at(-1);
+  jump(row);
+}
+$('next').onclick=()=>skip(1);
+$('prev').onclick=()=>skip(-1);
+
+// Build a reusable backing layer. Pointer motion only repaints the cursor.
+const base = document.createElement('canvas');
+function draw() {
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if(!data||w<80||h<65) return;
+  const scale=Math.min(devicePixelRatio||1,3);
+  base.width=canvas.width=Math.round(w*scale);
+  base.height=canvas.height=Math.round(h*scale);
+  const c=base.getContext('2d');
+  c.scale(scale,scale);
+  ctx.scale(scale,scale);
+  const l=w<520?42:54, r=w-(w<520?14:24), t=events.length?49:20, b=h-31;
+  const rows=data.rows, keys=keyList();
+  let lo=Infinity,hi=-Infinity;
+  for (const row of rows) for (const key of keys) {
+    const v=row.values[key];
+    if(Number.isFinite(v)) {lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  }
+  const mag=Math.max(Math.abs(lo),Math.abs(hi))||1;
+  const normalized= !Number.isFinite(hi-lo)||mag>1e200||mag<1e-200;
+  const divisor=normalized?mag:1;
+  lo/=divisor;hi/=divisor;
+  const spread=hi-lo || Math.abs(lo)*.2 || 1;
+  const min=lo-spread*.065, max=hi+spread*.095;
+  const a=rows[0].x, z=rows.at(-1).x;
+  const X = v=>a===z?(l+r)/2:l+(v-a)/(z-a)*(r-l);
+  const Y = v=>b-(v/divisor-min)/(max-min)*(b-t);
+  geo={l,r,t,b,w,h,X,Y,a,z};
+  function stroke(x,y,x2,y2,tone,width=1) {
+    c.strokeStyle=tone;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();
+  }
+  c.fillStyle='#8996aa';c.font='11px Consolas, monospace';
+  c.textBaseline='middle';c.textAlign='right';
+  const rough=spread/4, pow=10**Math.floor(Math.log10(rough));
+  const step=([1,2,2.5,4,5,10].find(v=>v*pow>=rough)||10)*pow;
+  const f=Math.ceil(min/step);
+  for(let i=0;i<12;i++){
+    const v=(f+i)*step;
+    if(v>max)break;
+    const y=b-(v-min)/(max-min)*(b-t);
+    stroke(l,y,r,y,'#29303b');
+    c.fillText(number(v*divisor),l-10,y,l-13);
+  }
+  const nx=a===z?0:Math.min(data.timed?12:z-a,Math.max(2,Math.floor((r-l)/90)));
+  for(let i=0;i<=nx;i++){
+    const tick=a+(z-a)*(i/(nx||1)),val=data.timed?tick:Math.round(tick),x=X(val);
+    c.textAlign=i===nx&&i?'right':i===0&&nx?'left':'center';
+    stroke(x,t,x,b,'#222933');
+    c.fillText(number(val)+(data.timed?'s':''),x,b+17,68);
+  }
+  c.save();
+  c.beginPath();c.rect(l-3,t-3,r-l+6,b-t+6);c.clip();
+  for(const key of keys) {
+    const tone=color(key),path=new Path2D();
+    let start,finish,count=0;
+    for(const row of rows) {
+      const v=row.values[key];
+      if(!Number.isFinite(v)) continue;
+      const x=X(row.x), y=Y(v);
+      if(!count){start=[x,y];path.moveTo(x,y);}else path.lineTo(x,y);
+      finish=x; count++;
+    }
+    if(!count)continue;
+    c.strokeStyle=tone;c.lineWidth=2.1;c.lineJoin='round';c.stroke(path);
+    if (count===1) {
+      c.fillStyle=tone;c.beginPath();c.arc(...start,3,0,2*Math.PI);c.fill();
+    } else if(keys.length<=4) {
+      path.lineTo(finish,b);path.lineTo(start[0],b);path.closePath();
+      const shade=c.createLinearGradient(0,t,0,b);
+      shade.addColorStop(0,tone+'22');shade.addColorStop(1,tone+'00');
+      c.fillStyle=shade;c.fill(path);
+    }
+  }
+  c.restore();
+  const flags=[],occupied=[];
+  const drawEvent = row=>{
+    const x=X(row.x), tone=eventStyle(row.event)[0], selected=active===row;
+    const span=w<520?56:112, center=clamp(x,span*.5,w-span*.5);
+    if(occupied.some(left=>Math.abs(center-left)<span)) return;
+    occupied.push(center);
+    c.setLineDash([4,4]);
+    stroke(x,34,x,b,tone+(selected?'ee':'88'),selected?1.6:1);
+    c.setLineDash([]);
+    const flag=el('button','flag',row.event);
+    flag.prepend(icon(eventStyle(row.event)[1]));
+    flag.style.left=center+'px';flag.style.setProperty('--t',tone);
+    flag.setAttribute('aria-pressed',selected);
+    flag.title='Line '+row.line+' · '+position(row);
+    flag.onclick=()=>jump(row);
+    flags.push(flag);
+  };
+  if(active.event)drawEvent(active);
+  for(const row of events) if(row!==active)drawEvent(row);
+  $('flags').replaceChildren(...flags);
+  paint();
+}
+function paint() {
+  if(!geo)return;
+  const {l,r,t,b,w,h,X,Y}=geo;
+  ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h);
+  function cursor(x,tone,dash=[]) {
+    ctx.beginPath();ctx.setLineDash(dash);ctx.moveTo(x,t);ctx.lineTo(x,b);
+    ctx.lineWidth=1;ctx.strokeStyle=tone;ctx.stroke();ctx.setLineDash([]);
+  }
+  if(range){
+    const x=X(range[0].x),end=X(range[1].x);
+    ctx.fillStyle='#04071080';ctx.fillRect(l,t,x-l,b-t);ctx.fillRect(end,t,r-end,b-t);
+    ctx.fillStyle='#43e3c411';ctx.fillRect(x,t,end-x,b-t);
+    cursor(x,'#43e3c4');cursor(end,'#43e3c4');
+  }
+  const row=hover||active;
+  const x=X(row.x);
+  if(!row.event||hover) cursor(x,'#a6b5c9aa',[3,4]);
+  for(const key of visible){
+    const v=row.values[key];if(!Number.isFinite(v))continue;
+    ctx.beginPath();ctx.fillStyle=color(key);ctx.arc(x,Y(v),4,0,2*Math.PI);ctx.fill();
+    ctx.strokeStyle='#10141b';ctx.lineWidth=1.6;ctx.stroke();
+  }
+  $('clearRange').hidden=!range;
+  $('hint').textContent=range?'Selected  ·  L'+range[0].line+' – L'+range[1].line+'  ·  '+position(range[0])+' – '+position(range[1]):
+    selecting?'Drag across the trace to select a range':'Line '+active.line+'  ·  '+position(active)+'   ·   '+(active.event||'Pinned sample');
+}
+function nearest(px) {
+  const {a,z,l,r}=geo, rows=data.rows;
+  const value=a+(z-a)*clamp((px-l)/(r-l),0,1);
+  let left=0,right=rows.length-1;
+  while(left<right) {
+    const mid=(left+right)>>1;
+    if(rows[mid].x<value)left=mid+1;
+    else right=mid;
+  }
+  return left>0 && value-rows[left-1].x<rows[left].x-value ? rows[left-1] : rows[left];
+}
+function setMode(mode) {
+  selecting=mode;
+  $('inspect').setAttribute('aria-pressed',!mode);
+  $('select').setAttribute('aria-pressed',mode);
+  canvas.classList.toggle('selecting',mode);
+}
+function clearSelection(){
+  pointer=range=anchor=hover=null;
+  $('tooltip').hidden=true;
+  setMode(false);paint();
+}
+$('clearRange').onclick=clearSelection;
+$('inspect').onclick=()=>{setMode(false);paint();};
+$('select').onclick=()=>{setMode(true);paint();};
+function setRange(first,last) {range=first.line<last.line?[first,last]:[last,first];}
+canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  pointer={id:e.pointerId,start:nearest(e.offsetX),x:e.offsetX};
+  hover=null;
+  $('tooltip').hidden=true;
+};
+canvas.onpointermove=e=>{
+  const row=nearest(e.offsetX);
+  if(pointer) {
+    if(pointer.id!==e.pointerId)return;
+    if(Math.abs(e.offsetX-pointer.x)>3)pointer.drag=true;
+    if(pointer.drag) {setRange(pointer.start,row);paint();}
+    return;
+  }
+  if(e.pointerType==='touch')return;
+  hover=row;
+  const tip=$('tooltip');
+  tip.hidden=false;
+  tip.replaceChildren(el('div','','L'+row.line+' · '+position(row)+(row.event?' · '+row.event:'')));
+  for (const key of keyList().slice(0,8)) {
+    const v=row.values[key];
+    if(!Number.isFinite(v))continue;
+    const item=el('div','',key+'  '+number(v));item.style.color=color(key);tip.append(item);
+  }
+  tip.style.top=geo.t+'px';
+  tip.style.left=clamp(e.offsetX+tip.offsetWidth+20<geo.w?e.offsetX+14:e.offsetX-tip.offsetWidth-14,0,geo.w-tip.offsetWidth)+'px';
+  paint();
+};
+canvas.onpointerup=e=>{
+  if(!pointer||pointer.id!==e.pointerId)return;
+  const end=nearest(e.offsetX);
+  if(pointer.drag){setRange(pointer.start,end);anchor=pointer.start;setMode(false);}
+  else{range=anchor=null;}
+  pointer=hover=null;
+  const pinned = range && active.event && active.line>=range[0].line && active.line<=range[1].line;
+  jump(pinned ? active : end);
+};
+canvas.onpointercancel=()=>{pointer=hover=null;paint();};
+canvas.onpointerleave=()=>{hover=null;$('tooltip').hidden=true;paint();};
+canvas.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  const row=data.rows[clamp(active.line-1+(e.key==='ArrowLeft'?-1:1),0,data.rows.length-1)];
+  if(e.shiftKey){anchor ||= active;setRange(anchor,row);}else{anchor=range=null;}
+  jump(row);
+};
+$('expand').onclick=()=>{
+  const expanded=$('scope').classList.toggle('big');
+  $('expand').title=expanded?'Restore chart':'Expand chart';
+  $('expand').setAttribute('aria-label',$('expand').title);
+  $('expand').replaceChildren(icon(expanded?'close':'expand'));
+};
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if($('scope').classList.contains('big'))$('expand').click();
+  else clearSelection();
+});
+
+function importError(err){
+  $('error').textContent=err.message;
+  if(!$('load').open)$('load').showModal();
+}
+function fromPaste() {
+  try {load($('paste').value,'pasted.log');} catch(e){importError(e);}
+}
+async function fileOpen(file) {
+  if(!file)return;
+  try{
+    if(file.size>8388608) throw Error('Choose a file of up to 8 MiB.');
+    load(await file.text(),file.name);
+  }catch(e){importError(e);}
+}
+$('analyze').onclick=fromPaste;
+$('fileBtn').onclick=()=>$('file').click();
+$('file').onchange=()=>{fileOpen($('file').files[0]);$('file').value='';};
+$('import').onclick=()=>{$('error').textContent='';$('load').showModal();$('paste').focus();};
+$('guide').onclick=()=>$('help').showModal();
+document.querySelectorAll('.close').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
+document.addEventListener('paste',e=>{
+  if(document.querySelector('dialog[open]')||e.target=== $('search'))return;
+  const text=e.clipboardData.getData('text/plain');
+  if(!text)return;
+  e.preventDefault();$('paste').value=text;fromPaste();
+});
+document.addEventListener('dragover',e=>{
+  e.preventDefault();
+  if(e.dataTransfer.types.includes('Files')&&!document.querySelector('dialog[open]'))$('drop').hidden=false;
+});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true;});
+document.addEventListener('drop',e=>{
+  e.preventDefault();$('drop').hidden=true;
+  if(!$('report').open&&!$('help').open)fileOpen(e.dataTransfer.files[0]);
+});
+$('export').onclick=()=>{
+  const keys=keyList(),rows=range?data.rows.slice(range[0].line-1,range[1].line):data.rows;
+  if(!rows.some(row=>keys.some(k=>Number.isFinite(row.values[k]))))return notice('Select a range with at least one visible numeric value.');
+  const input={rows,keys,colors:keys.map(color),demo,timed:data.timed,focusLine:active.line};
+  $('preview').replaceChildren(SliceReport.render(input));
+  $('md').value=SliceReport.markdown(input);
+  $('report').querySelector('details').open=false;
+  $('copy').replaceChildren(icon('copy'),'Copy Markdown');
+  $('report').showModal();
+};
+$('copy').onclick=async()=>{
+  try {
+    await navigator.clipboard.writeText($('md').value);
+    $('copy').replaceChildren(icon('ok'),'Copied');
+  }catch{
+    $('md').parentElement.open=true;
+    $('md').select();
+    $('copy').replaceChildren(icon('copy'),'Press Ctrl / ⌘ + C');
+  }
+};
+$('save').onclick=()=>{
+  const a=el('a');
+  a.download='serialslice'+(range?'-L'+range[0].line+'-L'+range[1].line:'')+'.png';
+  $('preview').firstChild.toBlob(blob=>{
+    if(!blob)return;
+    a.href=URL.createObjectURL(blob);a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  },'image/png');
+};
+$('report').onclose=()=>{$('preview').replaceChildren();$('md').value='';};
+$('restore').onclick=$('example').onclick=()=>load(EXAMPLE,'rover-heartbeat.log',true);
+$('restore').click();
+new ResizeObserver(()=>{draw();drawSource();scrollEvents();}).observe($('plot'));
+})();
+</script>
+</body></html>

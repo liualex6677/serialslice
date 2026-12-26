@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SerialSlice — Serial log viewer &amp; plotter</title>
+<meta name="description" content="Paste serial logs, plot signals, pinpoint timeouts and export a bug report. Works offline, with no hardware or sign-in.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' rx='10' fill='%2343e3c4'/%3E%3Cpath fill='none' stroke='%23090e13' stroke-width='3.5' d='M4 22h8l5-13 6 22 5-14 3 5h5'/%3E%3C/svg%3E">
+<style>/* STYLE */</style>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="https://github.com/liualex6677/serialslice" target="_blank" rel="noopener">
+<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#43e3c4"/><path fill="none" stroke="#091315" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 19h6l4-11 6 20 4-13 2 4h4"/></svg>SerialSlice</a>
+<span class="privacy"><i data-i="lock"></i>Local only</span>
+<span class="spacer"></span>
+<button class="bare" id="guide"><i data-i="book"></i><span>Quick guide</span></button>
+<a class="btn gh" target="_blank" rel="noopener" href="https://github.com/liualex6677/serialslice"><i data-i="github"></i><span>Star on GitHub</span></a>
+</nav></header>
+<main class="wrap">
+<section class="toolbar">
+<div class="filename"><div class="row"><h1 id="filename">rover-heartbeat.log</h1><span class="tag" id="badge">SIMULATED</span></div>
+<div id="meta" class="muted"></div></div>
+<div class="actions"><button id="import"><i data-i="upload"></i>Import log</button>
+<button id="export" class="primary"><i data-i="share"></i>Export report</button></div>
+</section>
+<section class="card" id="scope">
+<div class="bar">
+<h2><i data-i="wave"></i>Signal trace</h2>
+<div id="legend"></div>
+<span class="spacer"></span>
+<div class="modes" aria-label="Chart interaction">
+<button id="inspect" aria-pressed="true"><i data-i="mouse"></i>Inspect</button>
+<button id="select" aria-pressed="false"><i data-i="select"></i>Select range</button>
+</div>
+<button id="expand" class="icon" title="Expand chart" aria-label="Expand chart"><i data-i="expand"></i></button>
+</div>
+<div id="plot"><canvas id="chart" tabindex="0" aria-label="Signal chart. Use arrow keys to inspect samples, or Shift and arrows to select a range."></canvas><div id="flags"></div><div id="tooltip" hidden></div></div>
+<div class="foot"><span id="hint"></span><span class="spacer"></span><button class="link" id="clearRange" hidden>Clear range</button><span id="unit"></span></div>
+</section>
+<div class="grid">
+<section class="card source">
+<div class="bar"><h2><i data-i="terminal"></i>Source log</h2><span id="lines" class="count"></span><span class="spacer"></span>
+<label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Find in log" aria-label="Search source lines"></label>
+<button class="icon" id="go" title="Jump to selected line" aria-label="Jump to selected line"><i data-i="target"></i></button></div>
+<div class="list" id="log" tabindex="0" aria-label="Source log lines"><div id="virtual"></div></div>
+</section>
+<section class="card eventBox">
+<div class="bar"><h2><i data-i="bolt"></i>Events</h2><span id="eventCount" class="count"></span>
+<span class="spacer"></span><button class="icon" id="prev" title="Previous event" aria-label="Previous event"><i data-i="up"></i></button><button class="icon" id="next" title="Next event" aria-label="Next event"><i data-i="down"></i></button></div>
+<div class="list" id="events"></div>
+</section>
+</div>
+<footer><span>SerialSlice 1.0</span><span class="spacer"></span><button id="restore" class="link">Reload example</button><a href="https://github.com/liualex6677/serialslice/issues" target="_blank" rel="noopener">Feedback <i data-i="external"></i></a></footer>
+</main>
+<dialog id="load"><div class="bar"><h2>Import a log</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body"><button id="fileBtn"><i data-i="upload"></i>Choose a file or drop it here<small>TXT, LOG or CSV · UTF-8 · up to 8 MiB</small></button><input hidden id="file" type="file" accept=".log,.txt,.csv,.tsv,text/plain,text/csv">
+<label for="paste">Or paste serial output</label><textarea id="paste" spellcheck="false" placeholder="[000000 ms] left_pwm=120 right_pwm=96&#10;[000525 ms] HEARTBEAT TIMEOUT&#10;[000550 ms] left_pwm=0 right_pwm=0"></textarea>
+<div id="error" role="alert"></div><div class="muted">Processed in this tab. Your log stays on your device.</div></div>
+<div class="dialogFoot"><button class="bare" id="example">Load example</button><span class="spacer"></span><button id="analyze" class="primary">Plot log <i data-i="right"></i></button></div></dialog>
+<dialog id="help"><div class="bar"><h2>Quick guide</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body prose">
+<h3>Find the moment the rover stops</h3>
+<p>In the simulated ESP32 log, click <b>Timeout</b>. The heartbeat has been missing for over 500 ms. Both wheel commands drop to zero. These PWM values are control signals, not measurements of speed.</p>
+<h3>Bring your own log</h3><p>Drop a file or paste text anywhere on the main screen. Use labeled values like <code>temp:23 rpm:1200</code>, <code>left=42</code> or a CSV header such as <code>time_ms,volts,amps</code>. Without usable timestamps, the x-axis counts samples. Text events without time use the preceding sample position.</p>
+<h3>Inspect and share</h3><p>Click a line or event to pin it. Toggle signals in the legend. Choose <b>Select range</b> and drag over the chart, then <b>Export report</b> to preview the PNG or Markdown. Check signal names and values before sharing.</p>
+<p>With the chart focused, use <kbd>←</kbd> <kbd>→</kbd> to step, <kbd>Shift</kbd> to extend a selection and <kbd>Esc</kbd> to clear it. Event matching is heuristic. Always check the original lines.</p></div></dialog>
+<dialog id="report"><div class="bar"><h2>Export report</h2><span class="spacer"></span><button class="icon close" aria-label="Close"><i data-i="close"></i></button></div>
+<div class="body"><div id="preview"></div><details><summary>Preview Markdown</summary><textarea id="md" readonly aria-label="Markdown report"></textarea></details><div class="muted">Includes visible signal names and values, event types and line numbers. Original log text is omitted.</div></div>
+<div class="dialogFoot"><button id="copy"><i data-i="copy"></i>Copy Markdown</button><button class="primary" id="save"><i data-i="download"></i>Save PNG</button></div></dialog>
+<div id="drop" hidden>Drop a serial log to plot it</div><div id="toast" role="status" hidden></div>
+<script>/* SCRIPTS */</script>
+</body></html>
